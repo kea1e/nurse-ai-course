@@ -55,6 +55,95 @@ function linkCitations(root, sources) {
   return root;
 }
 
+
+const LAUNCH = {
+  gemini: ['Open Gemini', 'https://gemini.google.com/app'],
+  'docs-new': ['Open a new Google Doc', 'https://docs.new'],
+  'sheets-new': ['Open a new Google Sheet', 'https://sheets.new'],
+  'forms-new': ['Open a new Google Form', 'https://forms.new'],
+  'slides-new': ['Open new Google Slides', 'https://slides.new'],
+  drive: ['Open Google Drive', 'https://drive.google.com'],
+  calendar: ['Open Google Calendar', 'https://calendar.google.com'],
+  gmail: ['Open Gmail', 'https://mail.google.com'],
+  notebooklm: ['Open NotebookLM', 'https://notebooklm.google.com']
+};
+let shotManifest = null;
+async function loadShots() {
+  if (shotManifest) return shotManifest;
+  try {
+    const r = await fetch('./shots/manifest.json?v=' + Date.now(), { cache: 'no-store' });
+    shotManifest = r.ok ? new Set(await r.json()) : new Set();
+  } catch { shotManifest = new Set(); }
+  return shotManifest;
+}
+
+async function downloadDataset(filename, control) {
+  if (!session) return;
+  control.disabled = true;
+  try {
+    const data = unwrap(await client.from('datasets').select('csv_text').eq('filename', filename).single());
+    const url = URL.createObjectURL(new Blob([data.csv_text], { type: 'text/csv;charset=utf-8' }));
+    const a = link('', url);
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch {
+    control.textContent = 'Download failed — try the Datasets page';
+  } finally {
+    control.disabled = false;
+  }
+}
+
+// Replace {{open:x}}, {{dataset:file}} and {{shot:id|caption}} tokens with buttons / pictures.
+function expandTokens(root, shots) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const targets = [];
+  while (walker.nextNode()) if (/\{\{(open|dataset|shot):/.test(walker.currentNode.textContent)) targets.push(walker.currentNode);
+  for (const n of targets) {
+    if (n.parentElement.closest('code, pre')) continue;
+    const text = n.textContent;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    for (const m of text.matchAll(/\{\{(open|dataset|shot):([^}|]+)(?:\|([^}]*))?\}\}/g)) {
+      frag.append(text.slice(last, m.index));
+      last = m.index + m[0].length;
+      const [, kind, rawId, caption] = m;
+      const id = rawId.trim();
+      if (kind === 'open' && LAUNCH[id]) {
+        const a = link(LAUNCH[id][0] + ' ↗', LAUNCH[id][1], 'launch');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        frag.append(a);
+      } else if (kind === 'dataset' && /^[a-z0-9_]+\.csv$/.test(id)) {
+        const b = button('Download ' + id + ' ↓', 'launch dataset-launch');
+        b.addEventListener('click', () => downloadDataset(id, b));
+        frag.append(b);
+      } else if (kind === 'shot' && /^[a-z0-9-]+$/.test(id) && shots?.has(id)) {
+        const fig = node('figure', null, 'shot');
+        const img = document.createElement('img');
+        img.src = './shots/' + id + '.png';
+        img.alt = caption || '';
+        img.loading = 'lazy';
+        const zoom = link('', './shots/' + id + '.png');
+        zoom.target = '_blank';
+        zoom.append(img);
+        fig.append(zoom);
+        if (caption) fig.append(node('figcaption', caption));
+        frag.append(fig);
+      }
+    }
+    frag.append(text.slice(last));
+    n.replaceWith(frag);
+  }
+  // A paragraph that now holds only a picture: unwrap so the figure is not inside <p>.
+  for (const p of root.querySelectorAll('p')) {
+    if (!p.textContent.trim() && !p.querySelector('a, button, figure')) p.remove();
+  }
+  return root;
+}
+
 function sourcesPage(main, sources) {
   main.append(node('h1', 'Virginia & privacy sources'),
     node('p', 'Every legal or policy source the course cites. Each one was opened and read on the date shown. Laws change — open the link to read the current text, and confirm with your division before acting.', 'lead'));
@@ -392,7 +481,7 @@ function dashboard(main, modules, progress) {
 function modulePage(main, row, progress) {
   main.append(link('Back to my learning', '#/dashboard', 'back'), node('h1', row.title),
     node('p', `${row.minutes} min`, 'module-duration'), badges(row));
-  const body = linkCitations(markdown(row.body_md), sourceCache);
+  const body = expandTokens(linkCitations(markdown(row.body_md), sourceCache), shotManifest);
   const saved = new Map(progress.map(p => [p.step_id, p.done]));
   const knownSteps = new Set(stepIds(row.body_md));
   const active = new Map();
@@ -541,7 +630,7 @@ function assistant(moduleId) {
     for (const message of chat) {
       const card = node('div', null, `message ${message.role}`);
       let body;
-      try { body = message.role === 'assistant' ? linkCitations(markdown(message.content), sourceCache) : node('p', message.content); }
+      try { body = message.role === 'assistant' ? expandTokens(linkCitations(markdown(message.content), sourceCache), shotManifest) : node('p', message.content); }
       catch { body = node('p', message.content); }
       card.append(node('strong', message.role === 'user' ? 'You' : 'Assistant'), body);
       if (message.citations?.length) {
@@ -647,7 +736,23 @@ async function render(focus = false) {
   if (route.key === 'settings') {
     const area = node('section', null, 'settings');
     area.append(node('h2', 'Change password'), passwordForm(false));
-    main.append(node('h1', 'Settings'), area, signOutControl());
+    const look = node('section', null, 'settings');
+    const choice = node('fieldset', null, 'theme-choice');
+    choice.style.border = '0'; choice.style.padding = '0'; choice.style.margin = '0';
+    const legend = node('legend', 'Appearance');
+    legend.className = 'visually-hidden';
+    choice.append(legend);
+    const current = window.getCourseTheme ? window.getCourseTheme() : 'system';
+    for (const [value, text] of [['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']]) {
+      const lab = node('label');
+      const radio = node('input');
+      Object.assign(radio, { type: 'radio', name: 'theme', value, checked: current === value });
+      radio.addEventListener('change', () => window.setCourseTheme && window.setCourseTheme(value));
+      lab.append(radio, document.createTextNode(text));
+      choice.append(lab);
+    }
+    look.append(node('h2', 'Appearance'), node('p', 'Dark mode is easier on the eyes at night. Your choice is saved on this device.', 'muted'), choice);
+    main.append(node('h1', 'Settings'), look, area, signOutControl());
     return;
   }
   const loading = status();
@@ -657,7 +762,7 @@ async function render(focus = false) {
   try {
     let data;
     if (route.key === 'dashboard') data = await Promise.all([client.from('modules').select('id,ord,title,minutes,summary,walkaways,body_md').order('ord'), progressQuery()]);
-    else if (route.key === 'module') { await loadSources(); data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]); }
+    else if (route.key === 'module') { await Promise.all([loadSources(), loadShots()]); data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]); }
     else if (route.key === 'datasets') data = [await client.from('datasets').select('id,filename').order('filename')];
     else if (route.key === 'sources') data = [{ data: await loadSources() }];
     else data = [await client.from('course_pages').select('body_md').eq('id', 'glossary').maybeSingle()];
