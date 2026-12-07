@@ -155,6 +155,19 @@ function expandTokens(root, shots) {
     frag.append(text.slice(last));
     n.replaceWith(frag);
   }
+  // Click any short example text (inline code) to copy it — saves a beginner retyping prompts.
+  for (const c of root.querySelectorAll('code')) {
+    if (c.closest('pre') || c.dataset.copy) continue;
+    c.dataset.copy = '1';
+    c.tabIndex = 0;
+    c.title = 'Click to copy';
+    c.setAttribute('role', 'button');
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(c.textContent); c.classList.add('copied'); setTimeout(() => c.classList.remove('copied'), 1400); } catch {}
+    };
+    c.addEventListener('click', copy);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(); } });
+  }
   // A paragraph that now holds only a picture: unwrap so the figure is not inside <p>.
   for (const p of root.querySelectorAll('p')) {
     if (!p.textContent.trim() && !p.querySelector('a, button, figure')) p.remove();

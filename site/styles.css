@@ -196,3 +196,8 @@ a.launch:hover { color: var(--on-teal); filter: brightness(1.08); text-decoratio
 .shot { margin: .9rem 0 1.1rem; }
 .shot img { display: block; max-inline-size: 100%; height: auto; border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 .5rem 1.2rem -.8rem #0005; }
 .shot figcaption { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
+
+.markdown code, .chat-log code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+.markdown code[data-copy] { cursor: copy; border: 1px dashed transparent; position: relative; }
+.markdown code[data-copy]:hover { border-color: var(--teal); }
+.markdown code.copied::after { content: 'Copied ✓'; position: absolute; left: 0; top: -1.7em; background: var(--teal); color: var(--on-teal); font: 600 .75rem/1 system-ui, sans-serif; padding: .3em .5em; border-radius: .3rem; white-space: nowrap; }
