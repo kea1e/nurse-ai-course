@@ -77,7 +77,10 @@ export function moduleChunks(
   kind: "module" | "glossary" = "module",
 ): Chunk[] {
   if (!ID.test(row.id)) return [];
-  return [...sections(row.body_md, row.title)].map((
+  const markdown = kind === "glossary"
+    ? row.body_md.replace(/^\*\*([^*\r\n]+?):\*\*[ \t]*/gm, "## $1\n\n")
+    : row.body_md;
+  return [...sections(markdown, row.title)].map((
     { title, parent, text },
   ) => ({
     id: row.id,
@@ -197,16 +200,14 @@ export function hasStudentInfo(input: string) {
       Math.max(0, start - 65),
       start + m[1].length + m[2].length + 65,
     );
-    const direct = new RegExp(
-      `^${m[1]}[ \\t]+${
-        m[2]
-      }\\s+(?:has|had|suffers from|diagnosed with|is allergic to|takes|experienced)\\b`,
-      "iu",
-    );
+    const after =
+      text.slice(start).match(/^[\p{L}’'\-]+[ \t]+[\p{L}’'\-]+/u)?.[0] ?? "";
+    const direct =
+      /^\s+(?:has|had|suffers from|diagnosed with|is allergic to|takes|experienced)\b/i
+        .test(text.slice(start + after.length));
     if (
       health.test(nearby) &&
-      ((/^\p{Lu}/u.test(m[1]) && /^\p{Lu}/u.test(m[2])) ||
-        direct.test(text.slice(start)))
+      ((/^\p{Lu}/u.test(m[1]) && /^\p{Lu}/u.test(m[2])) || direct)
     ) return true;
   }
   return false;

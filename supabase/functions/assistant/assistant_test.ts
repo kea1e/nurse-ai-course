@@ -2,6 +2,7 @@ import { assertEquals, assertMatch } from "jsr:@std/assert@1";
 import {
   callAnthropic,
   hasStudentInfo,
+  legalAnswer,
   makeIndex,
   moduleChunks,
   rank,
@@ -54,6 +55,19 @@ Deno.test("BM25 retrieves the right module section for each question", () => {
   assertEquals(rank(index, "Walkthrough", "04-forms")[0].id, "04-forms");
 });
 
+Deno.test("bold-label glossary entries get separate headings", () => {
+  const index = makeIndex(moduleChunks({
+    id: "glossary",
+    title: "Glossary",
+    body_md:
+      "# Glossary\n\n**Pivot table:** Group records.\n\n**Hallucination:** A misleading answer.",
+  }, "glossary"));
+  assertEquals(
+    rank(index, "What is a hallucination?")[0].title,
+    "Hallucination",
+  );
+});
+
 Deno.test("source key points are independently searchable", () => {
   const chunks = sourceChunks({
     id: "fixture-ferpa",
@@ -67,6 +81,30 @@ Deno.test("source key points are independently searchable", () => {
   assertEquals(
     rank(makeIndex(chunks), "What does FERPA say?", undefined, true)[0].id,
     "fixture-ferpa",
+  );
+});
+
+Deno.test("legal output drops ungrounded statute numbers and citation IDs", () => {
+  const source = sourceChunks({
+    id: "fixture",
+    title: "Fixture",
+    publisher: "Example",
+    verified_on: "2026-01-01",
+    covers: "Sample law",
+    url: "https://example.invalid",
+    key_points: ["See § 12.3-4 for the sample."],
+  });
+  assertMatch(
+    legalAnswer("The example is § 12.3-4 [fixture].", source),
+    /12\.3-4 \[fixture\].*\n\nThis is a study aid/,
+  );
+  assertMatch(
+    legalAnswer("The example is § 99.3-4 [fixture].", source),
+    /^I don't have enough information/,
+  );
+  assertMatch(
+    legalAnswer("The example is [made-up].", source),
+    /^I don't have enough information/,
   );
 });
 

@@ -55,8 +55,9 @@ Tone: warm, plain, respectful — NOT elementary. Short paragraphs, exact click 
   - `datasets`/`sources` may be served the same way (authenticated read) or as Storage objects behind auth.
   - `scripts/sync_content.py` upserts `content/` into these tables using the service-role key read from
     `~/.hermes/secrets/nurse-course-supabase.env` (never committed).
-- **Course assistant (chatbot):** `server/` — Python FastAPI, deployable to Reese's Oracle Cloud VPS (Ubuntu, 12 GB RAM)
-  behind Caddy HTTPS. `POST /chat` with `Authorization: Bearer <supabase access_token>`; server verifies the token with
+- **Course assistant (chatbot):** CHANGED — Supabase Edge Function `supabase/functions/assistant` (no VPS), Claude Haiku
+  via ANTHROPIC_API_KEY set as a Supabase secret; CHAT_API_URL = `<SUPABASE_URL>/functions/v1/assistant`. Original plan was
+  `server/` — Python FastAPI on the Oracle VPS behind Caddy HTTPS. `POST /chat` with `Authorization: Bearer <supabase access_token>`; server verifies the token with
   Supabase (`/auth/v1/user`), retrieves relevant chunks (BM25 over module bodies + sources.json key points + glossary),
   calls an LLM via a provider adapter (`LLM_PROVIDER=anthropic|gemini|openai`, key from env), answers ONLY from
   retrieved course content + general Google-Workspace know-how, cites module/source ids, refuses to process identifiable
