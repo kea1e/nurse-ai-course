@@ -7,7 +7,73 @@ const client = window.supabase && configured && config.SUPABASE_ANON_KEY
   ? window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, { auth: { detectSessionInUrl: false } }) : null;
 const offline = 'Assistant offline';
 const walkaways = { 1: 'Office management', 2: 'Across school settings', 3: 'Manual and Virginia law' };
-const routes = { dashboard: 'My learning', datasets: 'Datasets', glossary: 'Glossary', settings: 'Settings' };
+const routes = { dashboard: 'My learning', datasets: 'Datasets', sources: 'Sources', glossary: 'Glossary', settings: 'Settings' };
+let sourceCache = null;
+async function loadSources() {
+  if (sourceCache) return sourceCache;
+  const { data, error } = await client.from('sources').select('id,title,publisher,url,verified_on,key_points').order('title');
+  if (error) return new Map();
+  sourceCache = new Map(data.map(row => [row.id, row]));
+  return sourceCache;
+}
+
+// Turn [source-id] and [00-module] citations inside rendered text into links.
+function linkCitations(root, sources) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const targets = [];
+  while (walker.nextNode()) {
+    const n = walker.currentNode;
+    if (n.parentElement.closest('a, code, pre')) continue;
+    if (/\[[a-z0-9]+(?:-[a-z0-9]+)*\]/.test(n.textContent)) targets.push(n);
+  }
+  for (const n of targets) {
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    const text = n.textContent;
+    for (const m of text.matchAll(/\[([a-z0-9]+(?:-[a-z0-9]+)*)\]/g)) {
+      const id = m[1];
+      const src = sources?.get(id);
+      const isModule = /^\d{2}-/.test(id);
+      if (!src && !isModule) continue;
+      frag.append(text.slice(last, m.index));
+      let a;
+      if (src && safeUrl(src.url)) {
+        a = link(src.title, safeUrl(src.url), 'cite');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = `${src.publisher} — opens in a new tab`;
+      } else {
+        a = link(isModule ? 'Module ' + (Number(id.slice(0, 2))) : id, isModule ? '#/module/' + id : '#/sources', 'cite');
+      }
+      frag.append(a);
+      last = m.index + m[0].length;
+    }
+    if (last === 0) continue;
+    frag.append(text.slice(last));
+    n.replaceWith(frag);
+  }
+  return root;
+}
+
+function sourcesPage(main, sources) {
+  main.append(node('h1', 'Virginia & privacy sources'),
+    node('p', 'Every legal or policy source the course cites. Each one was opened and read on the date shown. Laws change — open the link to read the current text, and confirm with your division before acting.', 'lead'));
+  const list = node('div', null, 'source-list');
+  for (const src of sources.values()) {
+    const card = node('section', null, 'source-card');
+    const url = safeUrl(src.url);
+    const h = node('h2');
+    if (url) { const a = link(src.title, url); a.target = '_blank'; a.rel = 'noopener noreferrer'; h.append(a); } else h.textContent = src.title;
+    card.append(h, node('p', `${src.publisher} · checked ${src.verified_on}`, 'source-meta'));
+    if (src.key_points?.length) {
+      const ul = node('ul');
+      for (const k of src.key_points) ul.append(node('li', k));
+      card.append(ul);
+    }
+    list.append(card);
+  }
+  main.append(list);
+}
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 let session = null;
 let generation = 0;
@@ -326,7 +392,7 @@ function dashboard(main, modules, progress) {
 function modulePage(main, row, progress) {
   main.append(link('Back to my learning', '#/dashboard', 'back'), node('h1', row.title),
     node('p', `${row.minutes} min`, 'module-duration'), badges(row));
-  const body = markdown(row.body_md);
+  const body = linkCitations(markdown(row.body_md), sourceCache);
   const saved = new Map(progress.map(p => [p.step_id, p.done]));
   const knownSteps = new Set(stepIds(row.body_md));
   const active = new Map();
@@ -474,7 +540,10 @@ function assistant(moduleId) {
     log.replaceChildren();
     for (const message of chat) {
       const card = node('div', null, `message ${message.role}`);
-      card.append(node('strong', message.role === 'user' ? 'You' : 'Assistant'), node('p', message.content));
+      let body;
+      try { body = message.role === 'assistant' ? linkCitations(markdown(message.content), sourceCache) : node('p', message.content); }
+      catch { body = node('p', message.content); }
+      card.append(node('strong', message.role === 'user' ? 'You' : 'Assistant'), body);
       if (message.citations?.length) {
         const list = node('ul');
         for (const citation of message.citations) {
@@ -492,7 +561,10 @@ function assistant(moduleId) {
     log.scrollTop = log.scrollHeight;
   }
   draw();
-  form.append(label, input, send, feedback);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
+  });
+  form.append(label, input, node('p', 'Press Enter to send · Shift+Enter for a new line', 'chat-hint'), send, feedback);
   aside.append(log, form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -504,7 +576,7 @@ function assistant(moduleId) {
     const uid = session.user.id;
     const controller = new AbortController();
     chatAbort = controller;
-    const timer = setTimeout(() => controller.abort(), 20000);
+    const timer = setTimeout(() => controller.abort(), 45000);
     try {
       const messages = [{ role: 'user', content }];
       let remaining = 4000 - [...content].length;
@@ -585,8 +657,9 @@ async function render(focus = false) {
   try {
     let data;
     if (route.key === 'dashboard') data = await Promise.all([client.from('modules').select('id,ord,title,minutes,summary,walkaways,body_md').order('ord'), progressQuery()]);
-    else if (route.key === 'module') data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]);
+    else if (route.key === 'module') { await loadSources(); data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]); }
     else if (route.key === 'datasets') data = [await client.from('datasets').select('id,filename').order('filename')];
+    else if (route.key === 'sources') data = [{ data: await loadSources() }];
     else data = [await client.from('course_pages').select('body_md').eq('id', 'glossary').maybeSingle()];
     if (stamp !== generation) return;
     const [first, second] = data.map(unwrap);
@@ -595,6 +668,7 @@ async function render(focus = false) {
     else if (route.key === 'module' && first) modulePage(main, first, second);
     else if (route.key === 'module') main.append(node('h1', 'Module not found'), link('Back to my learning', '#/dashboard'));
     else if (route.key === 'datasets') datasets(main, first);
+    else if (route.key === 'sources') sourcesPage(main, first);
     else {
       main.append(node('h1', 'Glossary'));
       main.append(first ? markdown(first.body_md) : node('p', 'The glossary will appear here when it is ready.', 'empty'));

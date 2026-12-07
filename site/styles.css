@@ -143,3 +143,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .module-row { grid-template-columns: 1.7rem minmax(0, 1fr); }
   .module-meta { grid-column: 2; grid-template-columns: auto minmax(5rem, 10rem); align-items: start; gap: 1rem; }
 }
+
+/* sources, citations, chat */
+.markdown a.cite, .chat-log a.cite { white-space: normal; font-weight: 600; }
+.source-list { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.source-card { background: #fff; border: 1px solid #d6e3df; border-radius: 12px; padding: 1rem 1.25rem; }
+.source-card h2 { font-size: 1.1rem; margin: 0 0 .25rem; line-height: 1.35; }
+.source-meta { color: #5b6b68; font-size: .9rem; margin: 0 0 .5rem; }
+.source-card ul { margin: .25rem 0 0 1.1rem; padding: 0; }
+.source-card li { margin: .2rem 0; }
+.chat-hint { color: #5b6b68; font-size: .8rem; margin: .25rem 0 .5rem; }
+.chat-log .markdown { font-size: .95rem; }
+.chat-log .markdown ol, .chat-log .markdown ul { padding-left: 1.2rem; }
+main h1 { overflow-wrap: anywhere; }
