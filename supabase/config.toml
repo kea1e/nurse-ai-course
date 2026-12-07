@@ -1,0 +1,35 @@
+project_id = "nurse-ai-course"
+
+[api]
+port = 54821
+
+[db]
+port = 54822
+shadow_port = 54820
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "https://kea1e.github.io/nurse-ai-course/"
+enable_signup = false
+
+[auth.email]
+enabled = true

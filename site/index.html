@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>Nurse AI Course</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.js" integrity="sha384-q0Ed2cIgG59L08dbSZaVh5GSCi24H034ZHkNOQP6BLSNbmwkJR1wgtdzhmCWOcQy" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV" crossorigin="anonymous"></script>
+  <script defer src="./config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="app"><main id="main" tabindex="-1" class="startup"><p role="status">Opening Nurse AI Course…</p></main></div>
+  <noscript><p class="startup">Turn on JavaScript to sign in to Nurse AI Course.</p></noscript>
+  <template id="auth-layout">
+    <div class="entry">
+      <section class="entry-identity" aria-label="Nurse AI Course">
+        <div class="brand"><img src="./mark.svg" width="38" height="38" alt=""> Nurse AI Course</div>
+        <div class="entry-note"><p>Pick up where<br>you left off.</p><span>Private learning space</span></div>
+        <div class="entry-art" aria-hidden="true">
+          <svg viewBox="0 0 420 148" fill="none"><defs><pattern id="ruling" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="currentColor" opacity=".26"/></pattern></defs><rect width="420" height="148" fill="url(#ruling)"/><path d="M0 97h97l20-30 23 30h41l27-67 28 94 23-27h161" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="208" cy="30" r="5" fill="currentColor"/><circle cx="236" cy="124" r="5" fill="currentColor"/></svg>
+        </div>
+      </section>
+      <main id="main" class="entry-main" tabindex="-1"></main>
+    </div>
+  </template>
+</body>
+</html>

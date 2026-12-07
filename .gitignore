@@ -1,0 +1,11 @@
+.env
+.env.*
+*.env
+secrets/
+content/
+.DS_Store
+__pycache__/
+.venv/
+.impeccable/
+supabase/.branches/
+supabase/.temp/
