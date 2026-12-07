@@ -1,0 +1,83 @@
+{
+  "window_id": 1321556376,
+  "native_window_id": 79258,
+  "drive_files": [
+    {
+      "title": "Nurse AI Practice (Fictional)",
+      "url": "https://drive.google.com/drive/u/0/folders/1DBltg9BuSg510dLupi22Mvcz33g7505K",
+      "id": "1DBltg9BuSg510dLupi22Mvcz33g7505K"
+    },
+    {
+      "title": "DEMO - Nurse Office Command Center",
+      "url": "https://drive.google.com/drive/u/0/folders/17eHBEJ4Ygm37v65EpgK3fOezTP4tyFA4",
+      "id": "17eHBEJ4Ygm37v65EpgK3fOezTP4tyFA4"
+    },
+    {
+      "title": "DEMO - Screening follow-up letter",
+      "url": "https://docs.google.com/document/d/1g-mCjWutELJrGcbvUW9j1lYfCbcBTWcF6wKkMayH5JY/edit?tab=t.0",
+      "id": "1g-mCjWutELJrGcbvUW9j1lYfCbcBTWcF6wKkMayH5JY"
+    },
+    {
+      "title": "DEMO - Staff screening memo",
+      "url": "https://docs.google.com/document/d/17lzDw5DxaF8YMjVmYZc0aPReei1_2IvE4R_d_vFkLbY/edit?tab=t.0",
+      "id": "17lzDw5DxaF8YMjVmYZc0aPReei1_2IvE4R_d_vFkLbY"
+    },
+    {
+      "title": "START HERE - DEMO",
+      "url": "https://docs.google.com/document/d/15fMHAmlsH9CKLRFLIUQH0EyL17-zGBZPaykGnZVTE4U/edit?tab=t.0",
+      "id": "15fMHAmlsH9CKLRFLIUQH0EyL17-zGBZPaykGnZVTE4U"
+    },
+    {
+      "title": "DEMO - Office visit intake",
+      "url": "https://docs.google.com/forms/d/1WnxwkUkhUxDr8vuoX_RzEgNC7ihPhw6ZutDK5o9YZto/edit",
+      "id": "1WnxwkUkhUxDr8vuoX_RzEgNC7ihPhw6ZutDK5o9YZto"
+    },
+    {
+      "title": "DEMO - Intake Responses",
+      "url": "https://docs.google.com/spreadsheets/d/1ns6IiGCbpZUH1a_UN9ujYsAvLoNW60ww5rVvWQIemQs/edit?gid=0#gid=0",
+      "id": "1ns6IiGCbpZUH1a_UN9ujYsAvLoNW60ww5rVvWQIemQs"
+    },
+    {
+      "title": "DEMO - Nurse Office Dashboard",
+      "url": "https://docs.google.com/spreadsheets/d/1q2Nfe3bZQzudlBX1V1fBIJwG_r4OO-vlHQ0tnac7GoI/edit?gid=0#gid=0",
+      "id": "1q2Nfe3bZQzudlBX1V1fBIJwG_r4OO-vlHQ0tnac7GoI"
+    }
+  ],
+  "made": [
+    "00-start-here-account",
+    "08-capstone-new-folder",
+    "00-start-here-sharing",
+    "02-docs-name-letter",
+    "00-start-here-move-doc",
+    "02-docs-memo-table",
+    "08-capstone-index-link",
+    "08-capstone-index-access",
+    "08-capstone-move-index",
+    "04-forms-required-question",
+    "04-forms-confirmation-edit",
+    "04-forms-response-settings",
+    "04-forms-link-sheet",
+    "04-forms-check-sharing",
+    "03-sheets-move-workbook",
+    "01-gemini-basics-csv-upload",
+    "03-sheets-fill-flags",
+    "03-sheets-expiry-rule",
+    "03-sheets-filter-values",
+    "03-sheets-new-pivot",
+    "03-sheets-pivot-count",
+    "03-sheets-chart-type",
+    "08-capstone-dashboard-tab",
+    "03-sheets-count-formula",
+    "08-capstone-level-dropdown",
+    "08-capstone-compare-counts"
+  ],
+  "skipped": {
+    "04-forms-publish-restricted": "An approved test responder could not be added without changing access; no existing approved responder was available.",
+    "04-forms-responder-link": "Form was left unpublished as instructed; the Published dialog requires publishing / changing access.",
+    "04-forms-stop-responses": "Form was left unpublished as instructed; the Published dialog requires publishing / changing access.",
+    "08-capstone-response-row": "A linked real response requires a published restricted form and a fictional submission; neither was allowed in this run.",
+    "02-docs-ask-gemini": "This account exposes Try Gemini and an upgrade panel only, not the writing prompt or Insert. No trial accepted.",
+    "02-docs-insert-draft": "This account exposes Try Gemini and an upgrade panel only, not the writing prompt or Insert. No trial accepted.",
+    "00-start-here-resume": "The signed-in course dashboard has no Continue where you left off card; course progress was not changed solely to stage it."
+  }
+}
