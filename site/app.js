@@ -68,6 +68,15 @@ const LAUNCH = {
   notebooklm: ['Open NotebookLM', 'https://notebooklm.google.com']
 };
 let shotManifest = null;
+let copyLinks = null;
+async function loadCopies() {
+  if (copyLinks) return copyLinks;
+  try {
+    const r = await fetch('./copies.json?v=' + Date.now(), { cache: 'no-store' });
+    copyLinks = r.ok ? await r.json() : {};
+  } catch { copyLinks = {}; }
+  return copyLinks;
+}
 async function loadShots() {
   if (shotManifest) return shotManifest;
   try {
@@ -100,13 +109,13 @@ async function downloadDataset(filename, control) {
 function expandTokens(root, shots) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const targets = [];
-  while (walker.nextNode()) if (/\{\{(open|dataset|shot):/.test(walker.currentNode.textContent)) targets.push(walker.currentNode);
+  while (walker.nextNode()) if (/\{\{(open|dataset|shot|copy):/.test(walker.currentNode.textContent)) targets.push(walker.currentNode);
   for (const n of targets) {
     if (n.parentElement.closest('code, pre')) continue;
     const text = n.textContent;
     const frag = document.createDocumentFragment();
     let last = 0;
-    for (const m of text.matchAll(/\{\{(open|dataset|shot):([^}|]+)(?:\|([^}]*))?\}\}/g)) {
+    for (const m of text.matchAll(/\{\{(open|dataset|shot|copy):([^}|]+)(?:\|([^}]*))?\}\}/g)) {
       frag.append(text.slice(last, m.index));
       last = m.index + m[0].length;
       const [, kind, rawId, caption] = m;
@@ -116,6 +125,15 @@ function expandTokens(root, shots) {
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         frag.append(a);
+      } else if (kind === 'copy' && copyLinks && safeUrl(copyLinks[id])) {
+        const a = link('Make my copy: ' + id.replace(/_/g, ' ') + ' ↗', safeUrl(copyLinks[id]), 'launch');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        frag.append(a);
+      } else if (kind === 'copy') {
+        const b = button('Download ' + id + '.csv ↓', 'launch dataset-launch');
+        b.addEventListener('click', () => downloadDataset(id + '.csv', b));
+        frag.append(b);
       } else if (kind === 'dataset' && /^[a-z0-9_]+\.csv$/.test(id)) {
         const b = button('Download ' + id + ' ↓', 'launch dataset-launch');
         b.addEventListener('click', () => downloadDataset(id, b));
@@ -762,7 +780,7 @@ async function render(focus = false) {
   try {
     let data;
     if (route.key === 'dashboard') data = await Promise.all([client.from('modules').select('id,ord,title,minutes,summary,walkaways,body_md').order('ord'), progressQuery()]);
-    else if (route.key === 'module') { await Promise.all([loadSources(), loadShots()]); data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]); }
+    else if (route.key === 'module') { await Promise.all([loadSources(), loadShots(), loadCopies()]); data = await Promise.all([client.from('modules').select('*').eq('id', route.id).maybeSingle(), progressQuery().eq('module_id', route.id)]); }
     else if (route.key === 'datasets') data = [await client.from('datasets').select('id,filename').order('filename')];
     else if (route.key === 'sources') data = [{ data: await loadSources() }];
     else data = [await client.from('course_pages').select('body_md').eq('id', 'glossary').maybeSingle()];
