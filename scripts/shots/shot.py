@@ -27,21 +27,36 @@ def js(win, code):
 FIND = r"""
 (() => {
   const wanted = %s;
-  const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
-    return r.width > 2 && r.height > 2 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
-  const label = e => [e.getAttribute('aria-label'), e.getAttribute('placeholder'), e.getAttribute('data-placeholder'), e.getAttribute('data-tooltip'), e.getAttribute('title'), (e.innerText || '').trim()].filter(Boolean);
+  const vis = (e, v) => { const r = e.getBoundingClientRect(); const s = v.getComputedStyle(e);
+    return r.width > 2 && r.height > 2 && r.bottom > 0 && r.right > 0 && r.top < v.innerHeight && r.left < v.innerWidth && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const label = e => [e.getAttribute('aria-label'), e.getAttribute('placeholder'), e.getAttribute('data-placeholder'), e.getAttribute('data-tooltip'), e.getAttribute('data-tooltip-text'), e.getAttribute('title'), (e.innerText || '').trim()].filter(Boolean);
+  const frames = [];
+  function collect(doc, x, y) {
+    const v = doc.defaultView;
+    if (!v) return;
+    frames.push({ doc, v, x, y });
+    for (const iframe of doc.querySelectorAll('iframe')) {
+      if (!vis(iframe, v)) continue;
+      const r = iframe.getBoundingClientRect();
+      const child = iframe.contentDocument;
+      if (child) collect(child, x + r.left + iframe.clientLeft, y + r.top + iframe.clientTop);
+    }
+  }
+  collect(document, 0, 0);
   const out = [];
   for (const w of wanted) {
     const exact = w.startsWith('='); const t = (exact ? w.slice(1) : w).toLowerCase();
     let best = null, bestArea = Infinity;
-    for (const e of document.querySelectorAll('body *')) {
-      if (!vis(e)) continue;
+    for (const f of frames) for (const e of f.doc.querySelectorAll('body *')) {
+      if (!vis(e, f.v)) continue;
       const hit = label(e).some(l => exact ? l.toLowerCase() === t : l.toLowerCase().includes(t));
       if (!hit) continue;
       const r = e.getBoundingClientRect(); const a = r.width * r.height;
-      if (a < bestArea) { best = r; bestArea = a; }
+      const x = f.x + r.left, y = f.y + r.top;
+      if (x >= innerWidth || y >= innerHeight || x + r.width <= 0 || y + r.height <= 0) continue;
+      if (a < bestArea) { best = { x, y, w: r.width, h: r.height }; bestArea = a; }
     }
-    out.push(best ? { text: w, x: best.left, y: best.top, w: best.width, h: best.height } : { text: w, missing: true });
+    out.push(best ? { text: w, ...best } : { text: w, missing: true });
   }
   return JSON.stringify({ targets: out, iw: innerWidth, ih: innerHeight, dpr: devicePixelRatio });
 })()"""
