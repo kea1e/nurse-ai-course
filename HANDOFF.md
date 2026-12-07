@@ -15,7 +15,7 @@
 - Course assistant: Supabase Edge Function `assistant` + Claude Haiku (key = Supabase secret; Anthropic console cap $5/mo),
   30/hr & 200/day per user, privacy guard for student identifiers. Verified live.
 - Supabase project `nurse-ai-course` (ref xqxdwdvsgditqigtbdxu) in org "Reese Crawford Personal". Signups disabled.
-- **Screenshots: 17 of 82 done** (all Start Here download/import/copy shots + a few Docs/Sheets) and live.
+- **Screenshots: 43 of 82 done and live** (checked; modules 05, 06, 07 have none yet). Cron job cancelled at Reese's request — no more computer use; remaining 39 need a decision on how to capture.
 
 ## Next steps
 1. **Remaining 65 screenshots** — cron job `14232d4c92d7` fires **11:10 PM tonight** (needs the Mac awake, Chrome open,
